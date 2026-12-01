@@ -4,37 +4,52 @@ Parametric OpenSCAD holder and upper lid. Dimensions are in millimeters.
 All geometry is self-contained in `night_light.scad`. Scan meshes remain visual
 references only; mating geometry comes from dimensioned schematic models.
 
-## Two-screw hinge
+## Current bracket-only revision
 
-The hinge uses two purchased **M3 x 30 mm** screws, inserted from opposite ends.
-No threads, tapped bores, inserts or nuts are modeled. Retention is provided
-by thread engagement formed during assembly in the fixed plastic knuckles.
-The moving lid knuckles retain running clearance so the hinge can rotate.
+Outer fixed knuckles R1 and R4 are removed. Only the continuous 33.99 mm center
+knuckle R2/R3 remains. Its through bore is replaced by two coaxial blind pockets,
+one from each end, for M3 x 5 x 4 heat-set inserts (thread x length x outside
+diameter). The printed lid and `upper_lid.stl` remain unchanged for reuse.
 
-- Five knuckles: three fixed red and two moving blue. The former inner red
-  knuckles R2 and R3 are joined across the removed center blue knuckle B2.
-  The continuous center red knuckle is 33.99 mm long, with an undersized through pilot bore.
-- Centered knuckle span: 79.72 mm along the 87 mm negative-X bracket edge.
-- Barrel diameter: 7.5 mm; axis X = -31.25, Z = 43.05.
-- Fixed bracket pilot bores: diameter 2.8 mm for light thread forming by M3 screws.
-  This is an uncalibrated starting size; no helical thread is modeled or pre-tapped.
-- Moving lid bores: diameter 3.4 mm for free rotation around the 3 mm screw shafts.
-- Screw length: 30 mm measured from the underside of the head.
-- Head diameter: 5.5 mm; measured head height: 3.14 mm.
-- External heads bear on the end faces of the outer red knuckles; no counterbores.
-- Each head projects 3.14 mm beyond its knuckle, ending 0.5 mm inside the bracket edge.
-- Axial gap between neighboring knuckles: 0.3 mm.
-- The shafts engage the two outer blue knuckles and extend into the next red ones.
-  Each shaft enters the continuous center red knuckle by 7.14 mm.
-  The opposing tips have a 19.72 mm gap inside that fixed knuckle.
+Each trial pocket is 3.8 mm in diameter and 5.5 mm deep, with a 0.4 mm entrance
+chamfer opening to 4.2 mm. The insert is 5 mm long with 0.5 mm bottom allowance.
+The solid web between pocket bottoms is 22.99 mm. Verify the supplier's
+recommended pilot and test the actual insert in the intended material before
+heat-setting; 3.8 mm is an unvalidated starting value. Install coaxially and
+flush, without driving the insert into the blind bottom. Keep the existing
+7.5 mm moving-interface envelope. The fixed knuckle is reinforced toward the
+back and underside to a 9 mm diameter envelope. The lid sweep sector stays at
+the original 3.75 mm radius, preserving the existing printed lid. Nominal radial
+plastic around a 4 mm insert is up to 2.5 mm in the reinforced sector and remains
+1.75 mm in the relieved moving-interface sector. This is not a full circular
+9 mm boss and is not physically validated. Intended bracket material: PETG;
+nozzle, layer height and process profile remain to be selected.
 
-The hardware in the assembly is a simplified, preview-only envelope without
-threads or a modeled drive socket. Purchased screws are not included in STL
-exports. The obsolete connecting-pin STL has been removed.
-`u_bracket.stl` and `upper_lid.stl` contain the current screw-hinge geometry.
-The bracket and lid PDF drawings include the current five-knuckle hinge, screw
-envelopes, 2.8 mm fixed pilots and 3.4 mm moving bores (updated 2026-12-01).
+The former 2.8 mm pilot parameter is retained only for the historical screw-fit
+coupon; that coupon does not validate these insert pockets. The insert pocket
+parameters are exposed as `hinge_insert_*` in the SCAD source. With the bracket
+short end on the bed, one pocket opens downward; inspect its blind roof/support
+in the slicer and keep residue out of the insert seat.
 
+The current hardware references are two fully threaded M3x16 socket head cap
+screws to DIN 912 / ISO 4762, with nominal 5.5 mm head diameter and 3 mm head
+height. Source: https://www.accu.co.uk/metric-cap-head-screws/3822-SSCF-M3-16-A2
+Heads are positioned at the outer end faces of the two existing lid knuckles,
+with their under-head faces at global Y = +/-28.4286. The old 3.64 mm layout
+margin is preserved independently of head height so the printed lid still fits.
+
+Each shaft crosses 11.1314 mm of lid knuckle and the 0.3 mm axial gap, then
+extends 4.5686 mm into the 5 mm insert. Clearance to the 5.5 mm pocket bottom is
+0.9314 mm. This is nominal geometric engagement; insert entrance chamfers,
+screw-tip shape and actual thread length reduce effective engagement. M3x18
+would bottom out; M3x16 is the selected standard length. Verify hardware and
+free hinge motion physically; do not tighten the heads so hard that they clamp
+the rotating lid knuckles. The existing upper lid geometry/STL is unchanged.
+All three existing PDF drawings have been regenerated. The bracket and lid
+drawings show the current reinforced insert hinge and M3x16 screw placement.
+The battery drawing retains the unchanged schematic dimensions. Both printable
+STLs are current; the regenerated lid mesh matches the previously printed mesh
+exactly. Reference scan meshes are unchanged.
 ## Printed screw-fit feedback and future sizing
 
 On 2026-12-01, the user reported that the printed `upper_lid.stl` did not
@@ -67,10 +82,12 @@ change the current SCAD, STL or PDF dimensions.
 - `show_led_light`, `show_model`, `show_scan`: preview references.
 - `export_part`: `assembly`, `bracket`, `lid`, `hinge_coupon`, or `print_layout`.
 - `hinge_screw_length`, `hinge_screw_diameter`: screw shaft envelope.
-- `hinge_screw_head_diameter`, `hinge_screw_head_height`: measured head envelope.
+- `hinge_screw_head_diameter`, `hinge_screw_head_height`: nominal ISO 4762 head envelope.
 - `hinge_screw_radial_clearance`: moving-bore clearance, initially 0.2 mm radially.
-- `hinge_fixed_pilot_diameter`: fixed pilot diameter, initially 2.8 mm; calibrate in the intended material.
-- `hinge_end_margin`: 3.64 mm at each end, derived from head height plus a 0.5 mm outer margin.
+- `hinge_insert_*`: insert dimensions, pocket diameter/depth and entrance chamfer.
+- `hinge_fixed_reinforced_diameter`: reinforcement envelope, initially 9 mm.
+- `hinge_fixed_pilot_diameter`: legacy screw-fit coupon only; not the insert pockets.
+- `hinge_end_margin`: frozen legacy layout margin, 3.64 mm, preserving the printed lid.
 
 The removed `pin` export mode is no longer valid. Export parts independently and
 run a final CLI render before using printable meshes. Overwrite existing exports
@@ -93,8 +110,8 @@ lamp's rounded ends. Physical fit remains unverified.
 
 ## FDM print setup and validation
 
-Target printer: Bambu Lab X2D. Material, nozzle, layer height and process profile
-have not been selected for this project. Record them before printing a fit sample;
+Target printer: Bambu Lab X2D. Bracket material: PETG. Nozzle, layer height and
+process profile have not been selected. Record them before printing a fit sample;
 do not assume that TPU tolerances or settings apply to a rigid material.
 
 Recommended starting orientations:
@@ -104,19 +121,19 @@ Recommended starting orientations:
 - Lid: flat underside on the build plate, retaining wall upward. The `lid` export
   supplies this orientation. Horizontal hinge bores and the curved wall overhang
   still need inspection; this is not yet a validated support-free print.
-- Fit coupon: hinge axis vertical. The two tabs test an undersized fixed pilot bore and one
-  moving knuckle without committing to a complete part.
+- Legacy `hinge_coupon`: hinge axis vertical; two screw-fit tabs. This sample
+  predates the heat-set inserts and must not be used to validate insert pockets.
 - Assembly and `print_layout` are inspection layouts; orient parts separately
   before slicing rather than assuming the layout is a validated print job.
 
-Before printing full parts, export `hinge_coupon`, print it using the intended
-material and process, align the two separate sample tabs coaxially by hand, and drive a real M3x30 screw with a hand tool, without pre-tapping. Check the
-external head seating, installation torque, thread retention, cracking, and free lid rotation.
-Adjust the fixed pilot diameter and moving running clearance independently, then repeat.
-Do not force a binding screw; enlarge the pilot if needed. Avoid overtightening or repeated
-assembly that strips the plastic. Validate retention in the intended material; the ordinary
-M3 machine screws are not purpose-made plastic thread-forming screws. Test that the
-formed plastic threads retain the screws without binding the moving lid knuckles.
+Before printing the complete bracket, validate a short section of the current
+insert pocket using the intended PETG, nozzle, layer height and orientation.
+Check heat-setting without cracking or distortion, insert pullout/rotation,
+screw bottom clearance and free lid motion. The existing legacy coupon does
+not include these pockets. Start with 4-5 `Wall loops` as a trial and inspect
+that the small insert regions are solid in the actual slicer preview; this
+count alone does not establish strength. The current 3.8 mm pocket diameter
+is uncalibrated. Follow the actual insert supplier's installation guidance.
 
 In Bambu Studio, use `Preview` to inspect `Layer height`, `Wall loops`, bridges,
 undersides, the horizontal lid bores, external head contact faces and the retaining wall.
@@ -127,12 +144,12 @@ resistance. The assembly remains a fit prototype until physically validated.
 The existing 55 mm bracket opening versus the 55.5 mm schematic battery width
 also remains a fit issue to resolve before relying on the complete holder.
 
-## Screw-revision CAD checks
+## Current CAD checks
 
-The bracket and lid rendered as simple closed solids after merging the center
-fixed knuckles. The updated pilot-bore coupon renders as two separate closed tabs.
-The 3 mm schematic shaft intentionally overlaps the 2.8 mm fixed pilot bore by
-0.1 mm radially; this represents material displaced during thread forming, not a
-modeled helical thread. Earlier empty-intersection checks applied to the previous
-clearance-bore revision and do not validate this interference fit. A real screw
-fit sample, retention test and slicer-layer inspection remain necessary.
+Reinforcement CAD check: the complete bracket rendered as a simple closed solid;
+the exported mesh has one connected component and closed manifold edges.
+Fixed-half versus lid intersections were empty at 5-degree intervals from 0 to
+110 degrees using 16-segment source geometry. This is a sampled, coarse CAD
+check, not continuous-motion or physical validation. The printed lid STL hash
+is unchanged. A direct imported-lid Boolean check hit a CGAL error and was
+replaced by the source-geometry check.

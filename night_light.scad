@@ -27,18 +27,25 @@ lamp_pocket_clearance = 0.8; // Increased by 0.5 mm for scan uncertainty.
 led_light_edge_offset = 5; // Distance from the hinge-side plate edge.
 lamp_pocket_wall = led_light_edge_offset - lamp_pocket_clearance; // Flush outer base.
 lamp_pocket_height = 22;
-// Two M3x30 screws form their mating threads in the fixed plastic knuckles.
-hinge_screw_length = 30; // Under-head length.
+// Opposing M3x16 ISO 4762 screw references; heads at the existing lid knuckles.
+hinge_screw_length = 16; // Under-head length.
 hinge_screw_diameter = 3;
 hinge_screw_head_diameter = 5.5;
-hinge_screw_head_height = 3.14; // Measured hardware.
+hinge_screw_head_height = 3; // ISO 4762 nominal M3 head height.
 hinge_screw_outer_margin = 0.5; // Keep external heads inside bracket ends.
-hinge_end_margin = hinge_screw_head_height + hinge_screw_outer_margin;
+hinge_end_margin = 3.64; // Preserve knuckle positions of the already printed lid.
 hinge_knuckle_count = 7;
 hinge_barrel_diameter = lid_thickness; // Barrel is flush with both lid faces.
 hinge_screw_radial_clearance = 0.2; // Moving lid bores only.
-hinge_fixed_pilot_diameter = 2.8; // Trial size for light thread forming by M3 screws.
+hinge_fixed_pilot_diameter = 2.8; // Legacy screw-fit coupon only; not insert pockets.
 hinge_axial_gap = 0.3;
+hinge_fixed_reinforced_diameter = 9; // Reinforcement outside the existing lid sweep.
+hinge_insert_length = 5; // M3 x length 5 x outside diameter 4.
+hinge_insert_outer_diameter = 4;
+hinge_insert_pocket_diameter = 3.8; // Trial heat-set pilot; verify supplier and fit coupon.
+hinge_insert_pocket_depth = 5.5; // Includes 0.5 mm bottom allowance.
+hinge_insert_lead_depth = 0.4;
+hinge_insert_lead_diameter = 4.2;
 
 // U-bracket dimensions in millimeters. Clearance controls the bridge height.
 bracket_clearance = 1;
@@ -65,7 +72,7 @@ base_height = 6;
 body_width = 55.5;
 body_length = 87;
 bracket_depth = body_length;
-// Symmetric knuckle span reserves room for two external screw heads.
+// Preserve the seven-station layout used by the already printed lid.
 hinge_length = bracket_depth - 2*hinge_end_margin;
 shoulder_height = 14;
 top_width = 43;
@@ -266,17 +273,41 @@ assert(hinge_fixed_pilot_diameter > 0
        "Fixed pilot bores must be smaller than the screw major diameter.");
 assert(hinge_knuckle_count == 7, "The merged center hinge requires seven layout stations.");
 
+assert(hinge_insert_pocket_diameter > 0
+       && hinge_insert_pocket_diameter < hinge_insert_outer_diameter
+       && hinge_insert_lead_diameter < hinge_barrel_diameter,
+       "Invalid insert pocket diameter or insufficient barrel wall.");
+assert(hinge_insert_pocket_depth >= hinge_insert_length
+       && 2*hinge_insert_pocket_depth < 3*hinge_knuckle_width+2*hinge_axial_gap,
+       "Blind insert pockets must fit the inserts and remain separated.");
+assert(hinge_insert_lead_depth > 0
+       && hinge_insert_lead_depth < hinge_insert_pocket_depth
+       && hinge_insert_lead_diameter >= hinge_insert_pocket_diameter);
+// Preserve the original radius in the lid sweep (-45 to 155 degrees).
+// Add material only in the free back/lower sector; angles are measured
+// from local +Y toward +Z around the hinge axis.
+module fixed_hinge_reinforced_barrel(run) {
+    assert(hinge_fixed_reinforced_diameter >= hinge_barrel_diameter);
+    rotate([0,90,0])
+        linear_extrude(height=run)
+            union() {
+                circle(d=hinge_barrel_diameter);
+                polygon(concat([[0,0]],
+                    [for (a=[155:5:315])
+                        [-hinge_fixed_reinforced_diameter/2*sin(a),
+                          hinge_fixed_reinforced_diameter/2*cos(a)]]));
+            }
+}
 module fixed_hinge_half() {
     hinge_pose()
         difference() {
             union()
-                // R2 and R3 include the former B2 station and both axial gaps.
-                for (i=[0,2,6])
+                // Only merged R2/R3 remains; outer fixed knuckles R1 and R4 are removed.
+                for (i=[2])
                     translate([-hinge_length/2+i*(hinge_knuckle_width+hinge_axial_gap),0,0]) {
                         run = i == 2 ? 3*hinge_knuckle_width+2*hinge_axial_gap
                                      : hinge_knuckle_width;
-                        rotate([0,90,0])
-                            cylinder(h=run,d=hinge_barrel_diameter);
+                        fixed_hinge_reinforced_barrel(run);
                         // Full-width root: flush with the outer wall, filled
                         // toward the lid, and buried below the upper R5 bend.
                         translate([0,-hinge_radius,
@@ -284,8 +315,18 @@ module fixed_hinge_half() {
                             cube([run,hinge_barrel_diameter,
                                   hinge_axis_z-assembly_roof_z+bracket_top_radius+1]);
                     }
-            translate([-hinge_length/2-0.1,0,0])
-                rotate([0,90,0]) cylinder(h=hinge_length+0.2,d=hinge_fixed_pilot_diameter);
+            // Opposing blind insert pockets; no connecting through bore.
+            for (end=[-1,1])
+                translate([end*(3*hinge_knuckle_width+2*hinge_axial_gap)/2,0,0])
+                    rotate([0,-end*90,0]) {
+                        translate([0,0,-0.01])
+                            cylinder(h=hinge_insert_pocket_depth+0.01,
+                                     d=hinge_insert_pocket_diameter);
+                        translate([0,0,-0.01])
+                            cylinder(h=hinge_insert_lead_depth+0.01,
+                                     d1=hinge_insert_lead_diameter,
+                                     d2=hinge_insert_pocket_diameter);
+                    }
         }
 }
 module u_bracket() {
@@ -426,7 +467,7 @@ module posed_led_light(angle=lid_open_angle) {
                     led_light_reference();
 }
 // Hardware envelopes only: smooth cylinders, no modeled screw threads.
-module m3x30_screw_reference() {
+module m3_screw_reference() {
     cylinder(h=hinge_screw_length,d=hinge_screw_diameter);
     translate([0,0,-hinge_screw_head_height])
         cylinder(h=hinge_screw_head_height,d=hinge_screw_head_diameter);
@@ -435,8 +476,8 @@ module m3x30_screw_reference() {
 module assembled_hinge_screws() {
     hinge_pose()
         for (end=[-1,1])
-            translate([end*hinge_length/2,0,0])
-                rotate([0,-end*90,0]) m3x30_screw_reference();
+            translate([end*(hinge_length/2-hinge_knuckle_width-hinge_axial_gap),0,0])
+                rotate([0,-end*90,0]) m3_screw_reference();
 }
 
 assert(hinge_screw_head_diameter > hinge_bore_diameter
@@ -444,8 +485,11 @@ assert(hinge_screw_head_diameter > hinge_bore_diameter
        "External screw heads must bear on the knuckle end faces.");
 assert(hinge_screw_radial_clearance >= 0 && hinge_screw_outer_margin >= 0,
        "Screw clearances and margins must be nonnegative.");
-assert(hinge_screw_length > 2*hinge_knuckle_width+2*hinge_axial_gap,
-       "Each screw must cross a moving knuckle and reach the next fixed knuckle.");
+hinge_insert_engagement = hinge_screw_length-hinge_knuckle_width-hinge_axial_gap;
+assert(hinge_insert_engagement > 0
+       && hinge_insert_engagement <= hinge_insert_length
+       && hinge_insert_engagement < hinge_insert_pocket_depth,
+       "Screws must engage the inserts without bottoming in the blind pockets.");
 assert(2*hinge_screw_length < hinge_length,
        "Opposing screw tips must not touch.");
 assert(hinge_length/2+hinge_screw_head_height <= bracket_depth/2,

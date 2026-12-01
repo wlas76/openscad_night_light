@@ -13,8 +13,8 @@ show_model = true;
 show_u_bracket = true;
 show_lid = true;
 show_led_light = true; // Preview-only lamp reference attached to the lid.
-show_hinge_pin = true;
-// assembly, bracket, lid, pin, or print_layout. Angle 0 is closed.
+show_hinge_screws = true; // Purchased hardware, preview only.
+// assembly, bracket, lid, hinge_coupon, or print_layout. Angle 0 is closed.
 export_part = "assembly";
 lid_open_angle = 0;
 lid_thickness = 7.5;
@@ -27,13 +27,17 @@ lamp_pocket_clearance = 0.8; // Increased by 0.5 mm for scan uncertainty.
 led_light_edge_offset = 5; // Distance from the hinge-side plate edge.
 lamp_pocket_wall = led_light_edge_offset - lamp_pocket_clearance; // Flush outer base.
 lamp_pocket_height = 22;
-hinge_pin_head_height = 1.5;
-hinge_pin_end_clearance = 0.4;
-hinge_outer_end_margin = 0.5;
+// Two M3x30 screws form their mating threads in the fixed plastic knuckles.
+hinge_screw_length = 30; // Under-head length.
+hinge_screw_diameter = 3;
+hinge_screw_head_diameter = 5.5;
+hinge_screw_head_height = 3.14; // Measured hardware.
+hinge_screw_outer_margin = 0.5; // Keep external heads inside bracket ends.
+hinge_end_margin = hinge_screw_head_height + hinge_screw_outer_margin;
 hinge_knuckle_count = 7;
 hinge_barrel_diameter = lid_thickness; // Barrel is flush with both lid faces.
-hinge_pin_diameter = 3;
-hinge_pin_radial_clearance = 0.2;
+hinge_screw_radial_clearance = 0.2; // Moving lid bores only.
+hinge_fixed_pilot_diameter = 2.8; // Trial size for light thread forming by M3 screws.
 hinge_axial_gap = 0.3;
 
 // U-bracket dimensions in millimeters. Clearance controls the bridge height.
@@ -61,9 +65,8 @@ base_height = 6;
 body_width = 55.5;
 body_length = 87;
 bracket_depth = body_length;
-// Maximize the symmetric hinge span while keeping the entire headed pin inside.
-hinge_length = bracket_depth - 2*(hinge_pin_head_height
-               + hinge_pin_end_clearance + hinge_outer_end_margin);
+// Symmetric knuckle span reserves room for two external screw heads.
+hinge_length = bracket_depth - 2*hinge_end_margin;
 shoulder_height = 14;
 top_width = 43;
 top_length = 80;
@@ -238,7 +241,7 @@ hinge_axis_x = -bracket_outer_width/2 + hinge_radius;
 hinge_axis_y = 0;
 hinge_axis_z = lid_bottom_z + lid_thickness/2; // Centered bore and pivot.
 lid_side_cut_x = hinge_axis_x + hinge_radius + hinge_axial_gap;
-hinge_bore_diameter = hinge_pin_diameter + 2*hinge_pin_radial_clearance;
+hinge_bore_diameter = hinge_screw_diameter + 2*hinge_screw_radial_clearance;
 
 assert(hinge_length < bracket_depth-2*bracket_corner_radius,
        "Hinge must remain centered inside the long bracket edge.");
@@ -252,31 +255,37 @@ module hinge_pose() {
         rotate([0,0,-90]) children();
 }
 
-// Equal-width interleaved knuckles, constructed directly in this file.
+// Seven layout stations; the middle three form one continuous fixed knuckle.
 hinge_knuckle_width = (hinge_length-(hinge_knuckle_count-1)*hinge_axial_gap)
                       / hinge_knuckle_count;
 assert(hinge_knuckle_count >= 3 && hinge_knuckle_count % 2 == 1
        && hinge_knuckle_count == floor(hinge_knuckle_count));
 assert(hinge_knuckle_width > 0 && hinge_bore_diameter < hinge_barrel_diameter);
+assert(hinge_fixed_pilot_diameter > 0
+       && hinge_fixed_pilot_diameter < hinge_screw_diameter,
+       "Fixed pilot bores must be smaller than the screw major diameter.");
+assert(hinge_knuckle_count == 7, "The merged center hinge requires seven layout stations.");
 
 module fixed_hinge_half() {
     hinge_pose()
         difference() {
             union()
-                // Even stations: four fixed red knuckles for the default count.
-                for (i=[0:2:hinge_knuckle_count-1])
+                // R2 and R3 include the former B2 station and both axial gaps.
+                for (i=[0,2,6])
                     translate([-hinge_length/2+i*(hinge_knuckle_width+hinge_axial_gap),0,0]) {
+                        run = i == 2 ? 3*hinge_knuckle_width+2*hinge_axial_gap
+                                     : hinge_knuckle_width;
                         rotate([0,90,0])
-                            cylinder(h=hinge_knuckle_width,d=hinge_barrel_diameter);
+                            cylinder(h=run,d=hinge_barrel_diameter);
                         // Full-width root: flush with the outer wall, filled
                         // toward the lid, and buried below the upper R5 bend.
                         translate([0,-hinge_radius,
                                    assembly_roof_z-hinge_axis_z-bracket_top_radius-1])
-                            cube([hinge_knuckle_width,hinge_barrel_diameter,
+                            cube([run,hinge_barrel_diameter,
                                   hinge_axis_z-assembly_roof_z+bracket_top_radius+1]);
                     }
             translate([-hinge_length/2-0.1,0,0])
-                rotate([0,90,0]) cylinder(h=hinge_length+0.2,d=hinge_bore_diameter);
+                rotate([0,90,0]) cylinder(h=hinge_length+0.2,d=hinge_fixed_pilot_diameter);
         }
 }
 module u_bracket() {
@@ -373,11 +382,11 @@ module upper_lid() {
                             circle(r=slot_radius);
                     }
         }
-        // Odd stations: three blue knuckles fused directly to the lid.
+        // Only B1 and B3 remain; B2 is replaced by the fixed center knuckle.
         hinge_pose()
             difference() {
                 union()
-                    for (i=[1:2:hinge_knuckle_count-2])
+                    for (i=[1,5])
                         translate([-hinge_length/2+i*(hinge_knuckle_width+hinge_axial_gap),0,0]) {
                             rotate([0,90,0])
                                 cylinder(h=hinge_knuckle_width,d=hinge_barrel_diameter);
@@ -416,40 +425,75 @@ module posed_led_light(angle=lid_open_angle) {
                 translate([-hinge_axis_x,-hinge_axis_y,-hinge_axis_z])
                     led_light_reference();
 }
-// A headed pin is provided as an optional printed part. A 3 mm metal rod
-// may be substituted; mechanically retain its ends after assembly.
-module loose_hinge_pin() {
-    pin_length = hinge_length + 2*hinge_pin_end_clearance;
-    union() {
-        cylinder(h=pin_length,d=hinge_pin_diameter);
-        translate([0,0,-hinge_pin_head_height]) cylinder(h=hinge_pin_head_height,d=hinge_pin_diameter+2);
-    }
+// Hardware envelopes only: smooth cylinders, no modeled screw threads.
+module m3x30_screw_reference() {
+    cylinder(h=hinge_screw_length,d=hinge_screw_diameter);
+    translate([0,0,-hinge_screw_head_height])
+        cylinder(h=hinge_screw_head_height,d=hinge_screw_head_diameter);
 }
 
-module assembled_hinge_pin() {
+module assembled_hinge_screws() {
     hinge_pose()
-        translate([-hinge_length/2-hinge_pin_end_clearance,0,0])
-            rotate([0,90,0]) loose_hinge_pin();
+        for (end=[-1,1])
+            translate([end*hinge_length/2,0,0])
+                rotate([0,-end*90,0]) m3x30_screw_reference();
 }
 
+assert(hinge_screw_head_diameter > hinge_bore_diameter
+       && hinge_screw_head_diameter < hinge_barrel_diameter,
+       "External screw heads must bear on the knuckle end faces.");
+assert(hinge_screw_radial_clearance >= 0 && hinge_screw_outer_margin >= 0,
+       "Screw clearances and margins must be nonnegative.");
+assert(hinge_screw_length > 2*hinge_knuckle_width+2*hinge_axial_gap,
+       "Each screw must cross a moving knuckle and reach the next fixed knuckle.");
+assert(2*hinge_screw_length < hinge_length,
+       "Opposing screw tips must not touch.");
+assert(hinge_length/2+hinge_screw_head_height <= bracket_depth/2,
+       "External screw heads must remain inside the bracket ends.");
+// Short fit sample: one fixed end knuckle and one moving
+// knuckle on separate tabs. Print with the hinge axis vertical, then test
+// the real screw: form a thread in the fixed pilot; keep the moving bore free.
+module hinge_fit_coupon() {
+    run = hinge_knuckle_width;
+    // Print both sample tabs separately at Z0 with their bores vertical.
+    // Place the two plain-bore samples coaxially by
+    // hand after printing to check the screw fit and free rotation.
+    for (part=[0,1])
+        translate([part*(hinge_barrel_diameter+12),0,run])
+            rotate([0,90,0])
+                difference() {
+                    union() {
+                        rotate([0,90,0]) cylinder(h=run,d=hinge_barrel_diameter);
+                        translate([0,-hinge_radius-5,-hinge_radius])
+                            cube([run,5+hinge_radius,hinge_barrel_diameter]);
+                    }
+                    translate([-0.1,0,0]) rotate([0,90,0])
+                        cylinder(h=run+0.2,
+                                 d=part == 0 ? hinge_fixed_pilot_diameter
+                                             : hinge_bore_diameter);
+                }
+}
 if (export_part == "assembly") {
     if (show_u_bracket) color([0.9,0.15,0.1]) u_bracket();
     if (show_lid) color([0.2,0.45,0.85]) posed_lid();
     if (show_lid && show_led_light) %color([1,0.75,0.15,0.8]) posed_led_light();
-    if (show_hinge_pin) color([0.7,0.7,0.72]) assembled_hinge_pin();
+    // Opaque hardware in F5; purchased screws stay out of rendered meshes.
+    if (show_hinge_screws && $preview)
+        color([0.75,0.78,0.82]) assembled_hinge_screws();
     if (show_model) %color([0.2,0.55,0.75]) schematic_battery();
     if (show_scan) %scan_reference();
 } else if (export_part == "bracket") {
-    u_bracket();
+    // Short end on the build plate; hinge bores print vertically.
+    translate([0,0,bracket_depth/2]) rotate([90,0,0]) u_bracket();
 } else if (export_part == "lid") {
-    // Top face on the build plate, hinge barrels facing upward.
-    translate([0,0,lid_top_z]) rotate([180,0,0]) upper_lid();
-} else if (export_part == "pin") {
-    translate([0,0,hinge_pin_head_height]) loose_hinge_pin();
+    // Flat underside on the build plate; retaining wall grows upward.
+    translate([0,0,-lid_bottom_z]) upper_lid();
+
+} else if (export_part == "hinge_coupon") {
+    hinge_fit_coupon();
 } else if (export_part == "print_layout") {
     u_bracket();
-    translate([bracket_outer_width+15,0,lid_top_z]) rotate([180,0,0]) upper_lid();
-    translate([-bracket_outer_width/2-10,0,hinge_pin_head_height]) loose_hinge_pin();
+    translate([bracket_outer_width+15,0,-lid_bottom_z]) upper_lid();
 } else {
     assert(false,"Unknown export_part selector.");
 }

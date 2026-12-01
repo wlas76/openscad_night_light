@@ -35,6 +35,31 @@ exports. The obsolete connecting-pin STL has been removed.
 The bracket and lid PDF drawings include the current five-knuckle hinge, screw
 envelopes, 2.8 mm fixed pilots and 3.4 mm moving bores (updated 2026-12-01).
 
+## Printed screw-fit feedback and future sizing
+
+On 2026-12-01, the user reported that the printed `upper_lid.stl` did not
+retain the M3 screws: they could be removed loosely despite the requested
+screw-in fit. The exported lid still used 3.4 mm clearance bores; only the
+bracket pilots had been reduced to 2.8 mm. This lid test therefore does not
+establish whether the 2.8 mm bracket pilots retain the screws.
+
+For future requests such as "drive in with a tool" or "let the screw form a
+light thread in the plastic", use an undersized pilot bore rather than a
+clearance fit. Choose tighter nominal bores than the previous loose-fit design
+and validate them with the actual screws, material and print orientation.
+For M3 retention trials, compare 2.5, 2.6 and 2.7 mm pilot diameters in a fit
+coupon before selecting a production size. These are test candidates, not
+validated dimensions or universal printer/material defaults.
+
+When the request applies to all bores, do not silently retain clearance bores
+in some knuckles. Explicitly resolve which part holds the screws and which part
+rotates: making every knuckle grip the same screw can prevent hinge rotation.
+Confirm that the exported mesh matches the agreed fit at every affected bore.
+Acceptance requires tool-driven insertion, resistance to loose withdrawal,
+no cracking or stripping, and the intended hinge movement. Record the selected
+size and print settings after the physical test. This feedback note does not
+change the current SCAD, STL or PDF dimensions.
+
 ## Controls and exports
 
 - `lid_open_angle`: 0 closed, up to 110 degrees.

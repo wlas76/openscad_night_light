@@ -32,7 +32,8 @@ The hardware in the assembly is a simplified, preview-only envelope without
 threads or a modeled drive socket. Purchased screws are not included in STL
 exports. The obsolete connecting-pin STL has been removed.
 `u_bracket.stl` and `upper_lid.stl` contain the current screw-hinge geometry.
-Existing PDF drawings predate this screw revision and must not be used for hinge dimensions.
+The bracket and lid PDF drawings include the current five-knuckle hinge, screw
+envelopes, 2.8 mm fixed pilots and 3.4 mm moving bores (updated 2026-12-01).
 
 ## Controls and exports
 
